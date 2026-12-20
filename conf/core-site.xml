@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet type="text/xsl" href="configuration.xsl"?>
+<!--
+  core-site.xml —— 核心通用配置（全节点一致）
+  作用：定义 HDFS 的默认访问地址、IO 缓冲、临时目录。
+  改错影响：fs.defaultFS 写错会导致所有节点找不到 NameNode，HDFS 全面不可用。
+-->
+<configuration>
+    <!-- 【必配】HDFS 默认文件系统入口，指向 NameNode 所在主机（hadoop1:9000） -->
+    <property>
+        <name>fs.defaultFS</name>
+        <value>hdfs://hadoop1:9000</value>
+        <description>NameNode 的 RPC 地址；客户端与 DataNode 都通过它找主节点</description>
+    </property>
+
+    <!-- 【必配】Hadoop 运行时临时目录，存放 NameNode/DataNode 的部分元数据 -->
+    <property>
+        <name>hadoop.tmp.dir</name>
+        <value>/opt/hadoop/data/tmp</value>
+        <description>需预先创建并属主为 hadoop 用户；格式化后 clusterID 存于此</description>
+    </property>
+
+    <!-- 【建议】IO 文件缓冲区大小（字节），影响小文件读写性能 -->
+    <property>
+        <name>io.file.buffer.size</name>
+        <value>131072</value>
+        <description>128KB，减少系统调用次数</description>
+    </property>
+
+    <!-- 【可选】允许 root 用户通过 webhdfs 操作的静态用户（教学环境排错用） -->
+    <property>
+        <name>hadoop.http.staticuser.user</name>
+        <value>hadoop</value>
+    </property>
+</configuration>

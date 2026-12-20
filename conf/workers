@@ -1,0 +1,8 @@
+# workers —— 从节点清单（在 Hadoop 3.x 中取代旧的 slaves 文件）
+# 作用：列出所有 DataNode / NodeManager 所在主机，start-dfs.sh / start-yarn.sh 据此远程拉起进程。
+# 改错影响：
+#   - 写错主机名：SSH 连接失败，DataNode/NodeManager 起不来；
+#   - 漏写节点：该节点不参与存储与计算，副本数达不到 3。
+# 注意：每一行一个主机名，不要写注释在同一行，不要有空格。
+hadoop2
+hadoop3

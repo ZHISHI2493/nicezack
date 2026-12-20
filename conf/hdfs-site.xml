@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet type="text/xsl" href="configuration.xsl"?>
+<!--
+  hdfs-site.xml —— HDFS 模块配置（全节点一致）
+  作用：定义副本数、NameNode/DataNode 数据目录、SecondaryNameNode 检查点。
+  改错影响：
+    - 副本数写成 1：运维验证"副本3的 fsck"失败；
+    - 数据目录权限/路径错：NameNode 或 DataNode 起不来。
+  节点差异：本基础配置三节点内容相同；SecondaryNameNode 由 start 脚本在 hadoop1 单独拉起。
+-->
+<configuration>
+    <!-- 【必配】数据副本数，考核要求为 3（验证项：hdfs fsck 副本数） -->
+    <property>
+        <name>dfs.replication</name>
+        <value>3</value>
+        <description>3 副本可容忍 1 个 DataNode 宕机而不丢数据</description>
+    </property>
+
+    <!-- 【必配】NameNode 元数据（fsimage/edits）存放目录，仅 hadoop1 使用 -->
+    <property>
+        <name>dfs.namenode.name.dir</name>
+        <value>file:///opt/hadoop/data/namenode</value>
+        <description>生产可配多个逗号分隔目录做冗余；教学单目录即可</description>
+    </property>
+
+    <!-- 【必配】DataNode 数据块存放目录，hadoop2/hadoop3 使用 -->
+    <property>
+        <name>dfs.datanode.data.dir</name>
+        <value>file:///opt/hadoop/data/datanode</value>
+    </property>
+
+    <!-- 【必配】SecondaryNameNode 检查点目录与 HTTP 地址（hadoop1，9868 端口） -->
+    <property>
+        <name>dfs.namenode.checkpoint.dir</name>
+        <value>file:///opt/hadoop/data/namesecondary</value>
+    </property>
+    <property>
+        <name>dfs.namenode.secondary.http-address</name>
+        <value>hadoop1:9868</value>
+        <description>考核运维验证项：edits/fsimage 检查点由此进程合并</description>
+    </property>
+
+    <!-- 【必配】NameNode Web UI 地址（Hadoop 3.x 默认 9870） -->
+    <property>
+        <name>dfs.namenode.http-address</name>
+        <value>hadoop1:9870</value>
+    </property>
+
+    <!-- 【可选】权限校验开关，教学环境常设 false 便于读写；生产务必 true -->
+    <property>
+        <name>dfs.permissions.enabled</name>
+        <value>false</value>
+        <description>设为 true 后需处理目录属主，否则普通用户写入会 Permission denied</description>
+    </property>
+</configuration>

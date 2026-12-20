@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet type="text/xsl" href="configuration.xsl"?>
+<!--
+  mapred-site.xml —— MapReduce 配置（全节点一致）
+  作用：指定 MapReduce 运行在 YARN 框架上，配置 JobHistoryServer。
+  改错影响：framework.name 不写 local 会跑本地模式，看不到 YARN 作业与 Web UI。
+-->
+<configuration>
+    <!-- 【必配】MapReduce 执行框架：yarn（值必须是 yarn，不能写 local） -->
+    <property>
+        <name>mapreduce.framework.name</name>
+        <value>yarn</value>
+        <description>交给 YARN 调度，才能在 8088 页面看到作业</description>
+    </property>
+
+    <!-- 【建议】JobHistoryServer 的 RPC 与 Web 地址（hadoop1） -->
+    <property>
+        <name>mapreduce.jobhistory.address</name>
+        <value>hadoop1:10020</value>
+    </property>
+    <property>
+        <name>mapreduce.jobhistory.webapp.address</name>
+        <value>hadoop1:19888</value>
+        <description>考核 Web UI 验证项之一：历史作业查看</description>
+    </property>
+
+    <!-- 【建议】让 YARN 容器能找到 Hadoop 依赖（Hadoop 3.x 常需显式声明） -->
+    <property>
+        <name>yarn.app.mapreduce.am.env</name>
+        <value>HADOOP_MAPRED_HOME=${HADOOP_HOME}</value>
+    </property>
+    <property>
+        <name>mapreduce.map.env</name>
+        <value>HADOOP_MAPRED_HOME=${HADOOP_HOME}</value>
+    </property>
+    <property>
+        <name>mapreduce.reduce.env</name>
+        <value>HADOOP_MAPRED_HOME=${HADOOP_HOME}</value>
+    </property>
+</configuration>

@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hadoop 三节点集群 · 手把手部署教程</title>
+<style>
+:root{
+  --bg:#f6f8fa; --card:#ffffff; --ink:#1f2733; --muted:#5b6675; --line:#e3e8ef;
+  --teal:#0f6e56; --teal-l:#e1f5ee; --amber:#854f0b; --amber-l:#faeeda;
+  --blue:#185fa5; --blue-l:#e6f1fb; --red:#a32d2d; --red-l:#fcebeb;
+  --mono:Consolas,"Courier New",monospace; --sans:"Segoe UI","Microsoft YaHei",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.7;padding:0 0 60px}
+.wrap{max-width:920px;margin:0 auto;padding:0 20px}
+header{background:linear-gradient(135deg,#0f6e56,#185fa5);color:#fff;padding:34px 28px 30px;border-radius:0 0 20px 20px;margin-bottom:20px}
+header h1{font-size:26px;font-weight:600;margin-bottom:8px}
+header p{font-size:14px;opacity:.92;max-width:680px}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.tag{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);padding:4px 11px;border-radius:20px;font-size:12px}
+.progress{position:sticky;top:0;z-index:20;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin-bottom:18px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+.progress-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px;font-size:13px}
+.progress-top b{color:var(--teal);font-size:15px}
+.bar-bg{height:8px;background:var(--line);border-radius:6px;overflow:hidden}
+.bar-fill{height:100%;background:linear-gradient(90deg,#0f6e56,#1d9e75);width:0%;border-radius:6px;transition:width .3s}
+.mini-btn{background:none;border:1px solid var(--line);border-radius:6px;padding:3px 10px;font-size:12px;color:var(--muted);cursor:pointer}
+.mini-btn:hover{border-color:var(--teal);color:var(--teal)}
+.phase{margin-bottom:26px}
+.phase-head{display:flex;align-items:center;gap:12px;margin:0 0 12px}
+.phase-num{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:600;color:#fff;flex:none}
+.p1 .phase-num{background:var(--amber)} .p2 .phase-num{background:var(--amber)}
+.p3 .phase-num{background:var(--teal)} .p4 .phase-num{background:var(--teal)}
+.phase-head h2{font-size:18px;font-weight:600}
+.phase-head .meta{font-size:12px;color:var(--muted);margin-left:auto}
+.step{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden}
+.step.done{border-color:#a9d9c4;background:#fbfefd}
+.step-head{display:flex;align-items:center;gap:11px;padding:13px 16px;cursor:pointer;user-select:none}
+.step-head:hover{background:#fafbfc}
+.chk{width:20px;height:20px;border:2px solid #c3ccd8;border-radius:6px;flex:none;display:flex;align-items:center;justify-content:center;transition:.15s;cursor:pointer}
+.step.done .chk{background:var(--teal);border-color:var(--teal)}
+.step.done .chk::after{content:"";width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-1px)}
+.step-num{color:var(--muted);font-weight:600;font-size:13px;min-width:20px}
+.step-title{font-weight:600;font-size:14px}
+.step.done .step-title{text-decoration:line-through;color:var(--muted)}
+.badge{font-size:11px;padding:2px 9px;border-radius:20px;margin-left:auto;flex:none}
+.badge.manual{background:var(--amber-l);color:var(--amber)}
+.badge.auto{background:var(--teal-l);color:var(--teal)}
+.arrow{color:var(--muted);font-size:11px;transition:transform .2s}
+.step.open .arrow{transform:rotate(90deg)}
+.step-body{display:none;padding:0 16px 16px 47px;border-top:1px solid var(--line)}
+.step.open .step-body{display:block}
+.row{display:flex;gap:12px;padding:11px 0;border-bottom:1px dashed var(--line)}
+.row:last-child{border-bottom:none}
+.lbl{flex:none;width:62px;font-size:12px;font-weight:600;color:var(--muted);padding-top:2px}
+.row .content{flex:1;min-width:0}
+.row ol,.row ul{margin:0;padding-left:18px}
+.row li{margin-bottom:5px}
+.cmd{background:#1e2733;color:#e6edf3;border-radius:8px;padding:10px 12px;margin:6px 0;font-family:var(--mono);font-size:12.5px;display:flex;align-items:center;gap:10px;position:relative;word-break:break-all}
+.cmd code{flex:1;white-space:pre-wrap}
+.cp{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:5px;padding:3px 9px;font-size:11px;cursor:pointer;flex:none;font-family:var(--sans)}
+.cp:hover{background:rgba(255,255,255,.2)}
+.note{background:var(--blue-l);border-left:3px solid var(--blue);padding:8px 12px;border-radius:0 6px 6px 0;font-size:12.5px;color:#0c447c;margin:6px 0}
+.warn{background:var(--amber-l);border-left:3px solid var(--amber);padding:8px 12px;border-radius:0 6px 6px 0;font-size:12.5px;color:#633806;margin:6px 0}
+.err{background:var(--red-l);border-left:3px solid var(--red);padding:8px 12px;border-radius:0 6px 6px 0;font-size:12.5px;color:#791f1f;margin:6px 0}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:10px;overflow:hidden;font-size:12.5px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line)}
+th{background:#f0f3f7;font-weight:600;color:var(--muted)}
+tr:last-child td{border-bottom:none}
+.section-title{font-size:17px;font-weight:600;margin:28px 0 12px;display:flex;align-items:center;gap:8px}
+.section-title::before{content:"";width:4px;height:18px;background:var(--teal);border-radius:2px}
+footer{text-align:center;color:var(--muted);font-size:12px;margin-top:36px;padding-top:20px;border-top:1px solid var(--line)}
+@media(max-width:600px){.step-body{padding-left:16px}.phase-head .meta{display:none}.lbl{width:52px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Hadoop 三节点集群 · 手把手部署教程</h1>
+  <p>适用：Windows 11 + 华硕 TUF Gaming A16（AMD）。全程约 40 分钟。你只需动手做「BIOS 开启」和「软件安装授权」，其余由脚本自动完成。每一步做完勾选，进度会自动保存。</p>
+  <div class="tags">
+    <span class="tag">共 17 步 · 4 个阶段</span>
+    <span class="tag">VirtualBox + Vagrant</span>
+    <span class="tag">命令可一键复制</span>
+    <span class="tag">进度自动保存</span>
+  </div>
+</header>
+
+<div class="progress">
+  <div class="progress-top">
+    <span>完成进度 <b id="pnum">0 / 17</b></span>
+    <span><button class="mini-btn" id="expandAll">全部展开</button> <button class="mini-btn" id="reset">重置进度</button></span>
+  </div>
+  <div class="bar-bg"><div class="bar-fill" id="bar"></div></div>
+</div>
+
+<!-- 阶段 1 -->
+<section class="phase p1">
+  <div class="phase-head"><div class="phase-num">1</div><h2>开启 BIOS 虚拟化</h2><span class="meta">约 5 分钟 · 需重启 · 一次性</span></div>
+
+  <div class="step open" data-id="s1">
+    <div class="step-head"><span class="chk"></span><span class="step-num">01</span><span class="step-title">先确认虚拟化到底开没开</span><span class="badge manual">需你操作</span><span class="arrow">▶</span></div>
+    <div class="step-body">
+      <div class="row"><span class="lbl">目标</span><div class="content">先判断你的电脑虚拟化是否已经开启，避免白折腾 BIOS。如果已经开了，直接跳到阶段 ②。</div></div>
+      <div class="row"><span class="lbl">怎么做</span><div class="content"><ol>
+        <li>同时按 <b>Ctrl + Shift + Esc</b> 打开任务管理器</li>
+        <li>点击左侧的 <b>性能</b>（Performance）</li>
+        <li>点击 <b>CPU</b></li>
+        <li>看窗口<b>右下角</b>的「虚拟化」一行</li>
+      </ol></div></div>
+      <div class="row"><span class="lbl">你会看到</span><div class="content">「虚拟化：已启用」或「虚拟化：已禁用」。<div class="note">显示<b>已启用</b> → 虚拟化不用动，直接跳到阶段 ② 第 6 步。显示<b>已禁用</b> → 继续第 2 步。</div></div></div>
+      <div class="row"><span class="lbl">卡住了</span><div class="content">任务管理器如果是简略界面（只显示几个进程），点底部的<b>「详细信息」</b>展开完整界面。</div></div>
+    </div>
+  </div>
+
+  <div class="step" data-id="s2">
+    <div class="step-head"><span class="chk"></span><span class="step-num">02</span><span class="step-title">重启电脑，进入 BIOS</span><span class="badge manual">需你操作</span><span class="arrow">▶</span></div>
+    <div class="step-body">
+      <div class="row"><span class="lbl">目标</span><div class="content">进入主板的 BIOS 设置界面，才能改虚拟化开关。</div></div>
+      <div class="row"><span class="lbl">怎么做</span><div class="content"><ol>
+        <li>点开始菜单 → 电源 → <b>重启</b></li>
+        <li>屏幕一黑、出现<b>华硕 Logo</b> 的瞬间，开始以大约每秒 2 次的频率敲击键盘顶部的 <b>F2</b> 键</li>
+        <li>一直按到出现 BIOS 设置界面（蓝灰色或黑色的设置画面）</li>
+      </ol>
+      <div class="warn">如果直接进 Windows 了（没抓住时机），用这个备选法：设置 → 系统 → 恢复 → 「高级启动」下点<b>立即重新启动</b> → 疑难解答 → 高级选项 → <b>UEFI 固件设置</b> → 重启，会自动进 BIOS。</div></div></div>
+      <div class="row"><span class="lbl">你会看到</span><div class="content">华硕 BIOS 设置界面。</div></div>
+      <div class="row"><span class="lbl">卡住了</span><div class="content">笔记本的 F2 可能需要配合 <b>Fn</b> 键，试试 <b>Fn + F2</b>。</div></div>
+    </div>
+  </div>
+
+  <div class="step" data-id="s3">
+    <div class="step-head"><span class="chk"></span><span class="step-num">03</span><span class="step-title">切换到高级模式（Advanced Mode）</span><span class="badge manual">需你操作</span><span class="arrow">▶</span></div>
+    <div class="step-body">
+      <div class="row"><span class="lbl">目标</span><div class="content">BIOS 的简易模式里没有虚拟化选项，必须切到高级模式。</div></div>
+      <div class="row"><span class="lbl">怎么做</span><div class="content">在 BIOS 界面里按 <b>F7</b> 键。</div></div>
+      <div class="row"><span class="lbl">你会看到</span><div class="content">界面顶部出现 <b>Main / Advanced / Startup</b> 等菜单标签，说明已进入高级模式。</div></div>
+      <div class="row"><span class="lbl">卡住了</span><div class="content">按 F7 没反应？看屏幕最底部的快捷键提示，找「Advanced Mode」对应的是哪个键（个别机型不同）。</div></div>
+    </div>
+  </div>
+
+  <div class="step" data-id="s4">
+    <div class="step-head"><span class="chk"></span><span class="step-num">04</span><span class="step-title">找到 SVM Mode 并设为 Enabled</span><span class="badge manual">需你操作</span><span class="arrow">▶</span></div>
+    <div class="step-body">
+      <div class="row"><span class="lbl">目标</span><div class="content">把 AMD 平台的虚拟化开关（SVM Mode）打开。</div></div>
+      <div class="row"><span class="lbl">怎么做</span><div class="content"><ol>
+        <li>用方向键或鼠标点 <b>Advanced（高级）</b>菜单</li>
+        <li>进入 <b>CPU Configuration（CPU 配置）</b></li>
+        <li>找到 <b>SVM Mode</b> 这一项</li>
+        <li>回车，选择 <b>Enabled</b>，再回车确认</li>
+      </ol>
+      <div class="note">SVM Mode 是 AMD 平台的叫法（你的华硕 TUF A16 是 AMD）。Intel 平台对应的是 VT-x / Intel Virtualization Technology。</div></div></div>
+      <div class="row"><span class="lbl">你会看到</span><div class="content"><b>SVM Mode : Enabled</b></div></div>
+      <div class="row"><span class="lbl">卡住了</span><div class="content">找不到 CPU Configuration？在 Advanced 菜单里逐项翻找，也可能叫「CPU Features」或「North Bridge Configuration」，SVM Mode 就在里面。</div></div>
+    </div>
+  </div>
+
+  <div class="step" data-id="s5">
+    <div class="step-head"><span class="chk"></span><span class="step-num">05</span><span class="step-title">保存设置并重启</span><span class="badge manual">需你操作</span><span class="arrow">▶</span></div>
+    <div class="step-body">
+      <div class="row"><span class="lbl">目标</span><div class="content">让 BIOS 修改生效。</div></div>
+      <div class="row"><span class="lbl">怎么做</span><div class="content">按 <b>F10</b>（Save &amp; Exit）→ 弹出确认框选 <b>OK / 是</b> → 回车，电脑会自动重启。</div></div>
+      <div class="row"><span class="lbl">你会看到</span><div class="content">电脑重启并正常进入 Windows。</div></div>
+      <div class="row"><span class="lbl">卡住了</span><div class="content">回到系统后，用第 1 步的方法（任务管理器 → 性能 → CPU）再确认一次「虚拟化：已启用」。确认后进入阶段 ②。</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 阶段 2 -->
+<section class="phase p2">
+  <div class="phase-head"><div class="phase-num">2</div><h2>安装 VirtualBox 与 Vagrant</h2><span class="meta">约 6 分钟 · 安装包已备好</span></div>
+
+  <div class="step" data-id="s6">
+    <div class="step-head"><span class="chk"></span><span class="step-num">06</span><span class="step-title">打开安装包目录，确认三个文件都在</span><span class="badge manual">需你操作</span><span class="arrow">▶</span></div>
+    <div class="step-body">
+      <div class="row"><span class="lbl">目标</span><div class="content">确认我已替你下载好的三个安装包齐全。</div></div>
+      <div class="row"><span class="lbl">怎么做</span><div class="content"><ol>
+        <li>打开文件资源管理器（<b>Win + E</b>）</li>
+        <li>点击顶部地址栏，粘贴下面路径，按回车</li>
+      </ol>
+      <div class="cmd"><code>C:\Users\c.ronaldo\WorkBuddy\2026-12-20-16-01-37\hadoop-cluster\installers</code><button class="cp">复制</button></div></div></div>
+      <div class="row"><span class="lbl">你会看到</span><div class="content">三个文件：<br>• <code>VirtualBox-7.2.24-175303-Win.exe</code>（约 270MB）<br>• <code>vagrant_2.4.9_windows_amd64.msi</code>（约 190MB）<br>• <code>hadoop-3.3.6.tar.gz</code>（697MB）</div></div>
+      <div class="row"><span class="lbl">卡住了</span><div class="content">少文件？告诉我缺哪个，我重新下载（三个包的官方哈希我都校验过，无损）。</div></div>
+    </div>
+  </div>
+
+  <div class="step" data-id="s7">
+    <div class="step-head"><span class="chk"></span><span class="step-num">07</span><span class="step-title">安装 VirtualBox（虚拟机软件）</span><span class="badge manual">需你操作</span><span class="arrow">▶</span></div>
+    <div class="step-body">
+      <div class="row"><span class="lbl">目标</span><div class="content">安装用来运行三台 Ubuntu 虚拟机的软件。</div></div>
+      <div class="row"><span class="lbl">怎么做</span><div class="content"><ol>
+        <li>双击 <b>VirtualBox-7.2.24-175303-Win.exe</b></li>
+        <li>弹出用户账户控制（UAC）窗口 → 点<b>「是」</b></li>
+        <li>安装向导里一路点 <b>Next（下一步）</b></li>
+        <li>如果出现「安装网络设备 / 驱动」的警告 → 勾选允许 → 点<b>「是 / 安装」</b>（<b>关键！</b>否则虚拟机无法联网）</li>
+        <li>点 <b>Install（安装）</b>，等待 1–2 分钟</li>
+        <li>点 <b>Finish（完成）</b></li>
+      </ol></div></div>
+      <div class="row"><span class="lbl">你会看到</span><div class="content">VirtualBox 安装完成，桌面/开始菜单出现 VirtualBox 图标。</div></div>
+      <div class="row"><span class="lbl">卡住了</span><div class="content">杀毒软件（360 / 管家 / Defender）拦截 → 选「允许」「允许程序所有操作」。装完若提示必须重启，先重启再做第 8 步。</div></div>
+    </div>
+  </div>
+
+  <div class="step" data-id="s8">
+    <div class="step-head"><span class="chk"></span><span class="step-num">08</span><span class="step-title">安装 Vagrant（编排工具）</span><span class="badge manual">需你操作</span><span class="arrow">▶</span></div>
+    <div class="step-body">
+      <div class="row"><span class="lbl">目标</span><div class="content">安装用于一键创建三台虚拟机的命令行工具。</div></div>
+      <div class="row"><span class="lbl">怎么做</span><div class="content"><ol>
+        <li>双击 <b>vagrant_2.4.9_windows_amd64.msi</b></li>
+        <li>UAC 窗口 → 点<b>「是」</b></li>
+        <li>点 <b>Next</b> → 勾选 <b>I accept the terms（我接受条款）</b> → Next</li>
+        <li>点 <b>Install</b> → 完成后点 <b>Finish</b></li>
+      </ol></div></div>
+      <div class="row"><span class="lbl">你会看到</span><div class="content">Vagrant 安装完成。</div></div>
+      <div class="row"><span class="lbl">卡住了</span><div class="content">若提示「另一个安装程序正在运行」，先确认 VirtualBox 安装窗口已关闭再重试。</div></div>
+    </div>
+  </div>
+
+  <div class="step" data-id="s9">
+    <div class="step-head"><span class="chk"></span><span class="step-num">09</span><span class="step-title">重启电脑，并验证 Vagrant 可用</span><span class="badge manual">需你操作</span><span class="arrow">▶</span></div>
+    <div class="step-body">
+      <div class="row"><span class="lbl">目标</span><div class="content">让环境变量（PATH）和 VirtualBox 虚拟网卡驱动生效。</div></div>
+      <div class="row"><span class="lbl">怎么做</span><div class="content"><ol>
+        <li>开始菜单 → 电源 → <b>重启</b></li>
+        <li>重启后打开 PowerShell（<b>Win + X</b> → 终端），输入下面的命令并回车</li>
+      </ol>
+      <div class="cmd"><code>vagrant --version</code><button class="cp">复制</button></div></div></div>
+      <div class="row"><span class="lbl">你会看到</span><div class="content">输出 <code>Vagrant 2.4.9</code>，说明安装成功。</div></div>
+      <div class="row"><span class="lbl">卡住了</span><div class="content">提示「无法将 vagrant 识别为 cmdlet」= PATH 没生效。重启一次通常解决；仍不行把报错发我。</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 阶段 3 -->
+<section class="phase p3">
+  <div class="phase-head"><div class="phase-num">3</div><h2>运行一键部署脚本</h2><span class="meta">约 15–40 分钟 · 脚本自动</span></div>
+
+  <div class="step" data-id="s10">
+    <div class="step-head"><span class="chk"></span><span class="step-num">10</span><span class="step-title">打开 PowerShell 终端</span><span class="badge manual">需你操作</span><span class="arrow">▶</span></div>
+    <div class="step-body">
+      <div class="row"><span class="lbl">目标</span><div class="content">准备运行部署脚本的命令行窗口。</div></div>
+      <div class="row"><span class="lbl">怎么做</span><div class="content"><b>右键</b>点击屏幕左下角的「开始」按钮（或按 <b>Win + X</b>）→ 选<b>「终端(管理员)」</b>或「Windows PowerShell(管理员)」。</div></div>
+      <div class="row"><span class="lbl">你会看到</span><div class="content">一个命令行窗口。普通权限的 PowerShell 也行——脚本需要授权时会自己弹 UAC。</div></div>
+      <div class="row"><span class="lbl">卡住了</span><div class="content">找不到终端？按 <b>Win + R</b>，输入 <code>powershell</code> 回车即可。</div></div>
+    </div>
+  </div>
+
+  <div class="step" data-id="s11">
+    <div class="step-head"><span class="chk"></span><span class="step-num">11</span><span class="step-title">进入项目目录</span><span class="badge manual">需你操作</span><span class="arrow">▶</span></div>
+    <div class="step-body">
+      <div class="row"><span class="lbl">目标</span><div class="content">让终端工作目录指向项目根目录。</div></div>
+      <div class="row"><span class="lbl">怎么做</span><div class="content">在终端输入下面命令，按回车。<div class="cmd"><code>cd "C:\Users\c.ronaldo\WorkBuddy\2026-12-20-16-01-37\hadoop-cluster"</code><button class="cp">复制</button></div></div></div>
+      <div class="row"><span class="lbl">你会看到</span><div class="content">命令行提示符的结尾变成 <code>...hadoop-cluster&gt;</code>。</div></div>
+      <div class="row"><span class="lbl">卡住了</span><div class="content">提示路径不存在？检查是否复制完整（含两端引号）。可输入 <code>dir</code> 查看当前目录内容确认。</div></div>
+    </div>
+  </div>
+
+  <div class="step" data-id="s12">
+    <div class="step-head"><span class="chk"></span><span class="step-num">12</span><span class="step-title">解除脚本执行策略限制</span><span class="badge manual">需你操作</span><span class="arrow">▶</span></div>
+    <div class="step-body">
+      <div class="row"><span class="lbl">目标</span><div class="content">允许运行 .ps1 脚本（Windows 默认禁用，只需在当前窗口临时放行）。</div></div>
+      <div class="row"><span class="lbl">怎么做</span><div class="content"><div class="cmd"><code>Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass</code><button class="cp">复制</button></div>如果出现确认提示，输入 <b>Y</b> 回车。</div></div>
+      <div class="row"><span class="lbl">你会看到</span><div class="content">没有任何报错，直接回到提示符。</div></div>
+      <div class="row"><span class="lbl">卡住了</span><div class="content">这条设置只对当前窗口有效。关掉窗口重开后，需要重新执行这一条。</div></div>
+    </div>
+  </div>
+
+  <div class="step" data-id="s13">
+    <div class="step-head"><span class="chk"></span><span class="step-num">13</span><span class="step-title">运行一键部署脚本</span><span class="badge manual">需你操作</span><span class="arrow">▶</span></div>
+    <div class="step-body">
+      <div class="row"><span class="lbl">目标</span><div class="content">让脚本自动完成：检测虚拟化 → 按需安装软件 → 生成 SSH 密钥 → 创建三台虚拟机 → 部署 Hadoop → 启动验证。</div></div>
+      <div class="row"><span class="lbl">怎么做</span><div class="content">在终端输入下面命令，按回车。<div class="cmd"><code>.\scripts\一键部署.ps1</code><button class="cp">复制</button></div></div></div>
+      <div class="row"><span class="lbl">你会看到</span><div class="content">依次出现 <code>=== 检测 CPU 硬件虚拟化 ===</code> 这样的标题，每个环节带绿色的 <code>[OK]</code>。<div class="note">如果前面软件没装好，这里会再弹 UAC → 点「是」。首次启动会下载 Ubuntu 系统镜像（约 600MB）并创建三台虚拟机，耐心等。</div></div></div>
+      <div class="row"><span class="lbl">卡住了</span><div class="content">任何红色 <code>[错误]</code>，把从出错处往上 20 行的输出整段复制发我，我按日志帮你定位。</div></div>
+    </div>
+  </div>
+
+  <div class="step" data-id="s14">
+    <div class="step-head"><span class="chk"></span><span class="step-num">14</span><span class="step-title">等待脚本跑完（15–40 分钟）</span><span class="badge auto">脚本自动</span><span class="arrow">▶</span></div>
+    <div class="step-body">
+      <div class="row"><span class="lbl">目标</span><div class="content">等三台虚拟机创建、系统安装、Hadoop 配置和初始化验证全部完成。</div></div>
+      <div class="row"><span class="lbl">你会看到</span><div class="content">期间会滚屏大量英文日志（box 下载、provision、启动服务等），都属正常。最后出现：<div class="cmd"><code>部署完成！Web UI（宿主机浏览器打开）：
+  HDFS:     http://192.168.56.101:9870
+  YARN:     http://192.168.56.101:8088
+  History:  http://192.168.56.101:19888</code><button class="cp">复制</button></div></div></div>
+      <div class="row"><span class="lbl">卡住了</span><div class="content">期间<b>不要关机、不要关终端</b>。若某个环节超过 10 分钟完全不动，截图发我判断。</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 阶段 4 -->
+<section class="phase p4">
+  <div class="phase-head"><div class="phase-num">4</div><h2>验收成果与截图取证</h2><span class="meta">约 10 分钟 · 对应考核项</span></div>
+
+  <div class="step" data-id="s15">
+    <div class="step-head"><span class="chk"></span><span class="step-num">15</span><span class="step-title">打开三个 Web UI 页面</span><span class="badge manual">需你操作</span><span class="arrow">▶</span></div>
+    <div class="step-body">
+      <div class="row"><span class="lbl">目标</span><div class="content">用浏览器可视化确认集群服务都起来了。</div></div>
+      <div class="row"><span class="lbl">怎么做</span><div class="content">浏览器依次打开这三个地址（可直接复制到地址栏）：<div class="cmd"><code>http://192.168.56.101:9870
+http://192.168.56.101:8088
+http://192.168.56.101:19888</code><button class="cp">复制</button></div></div></div>
+      <div class="row"><span class="lbl">你会看到</span><div class="content"><b>HDFS（9870）</b>：DataNodes = 2，可浏览文件系统<br><b>YARN（8088）</b>：Nodes = 2，Applications 有作业记录<br><b>History（19888）</b>：已完成的历史作业</div></div>
+      <div class="row"><span class="lbl">卡住了</span><div class="content">打不开先等 1 分钟让服务就绪；仍不行看下方「常见问题」第 6、7 条。</div></div>
+    </div>
+  </div>
+
+  <div class="step" data-id="s16">
+    <div class="step-head"><span class="chk"></span><span class="step-num">16</span><span class="step-title">命令行验证（进入主节点）</span><span class="badge manual">需你操作</span><span class="arrow">▶</span></div>
+    <div class="step-body">
+      <div class="row"><span class="lbl">目标</span><div class="content">按考核要求逐项验证：进程、HDFS 读写、WordCount、副本数、SSH 免密。</div></div>
+      <div class="row"><span class="lbl">先看这里</span><div class="content"><div class="warn"><b><code>jps</code> 只能在虚拟机的 Linux 里跑，不能在 Windows PowerShell 里敲！</b>它是 JDK 自带命令，你的 Windows 本机没装 JDK，直接敲会报 <code>CommandNotFoundException</code>（无法将"jps"项识别为 cmdlet）。必须先 <code>vagrant ssh</code> 进入虚拟机再执行。另外 Hadoop 进程是以 <b>root</b> 启动的，进入虚拟机后要先 <code>sudo -i</code> 切到 root 才看得到进程。</div></div></div>
+      <div class="row"><span class="lbl">怎么做</span><div class="content">① 先在 <b>PowerShell</b> 执行 <code>vagrant ssh hadoop1</code> 进入主节点：<div class="cmd"><code>cd C:\Users\c.ronaldo\WorkBuddy\2026-12-20-16-01-37\hadoop-cluster
+vagrant ssh hadoop1</code><button class="cp">复制</button></div>② 进入虚拟机后（此时提示符变成 <code>vagrant@hadoop1</code>），执行下面这段切 root + 验证命令：<div class="cmd"><code>sudo -i
+source /etc/profile.d/hadoop.sh
+jps
+hdfs dfs -cat /verify/verify.txt
+hdfs dfs -cat /verify/out/part-r-00000
+hdfs fsck /verify/verify.txt -files -blocks -locations
+for n in hadoop1 hadoop2 hadoop3; do ssh $n hostname; done</code><button class="cp">复制</button></div>③ 想验证另外两台：先 <code>exit</code> 退回 PowerShell，再 <code>vagrant ssh hadoop2</code> / <code>vagrant ssh hadoop3</code>，进去后同样 <code>sudo -i</code> + <code>source /etc/profile.d/hadoop.sh</code> + <code>jps</code>。</div></div>
+      <div class="row"><span class="lbl">你会看到</span><div class="content"><code>jps</code> 列出 NameNode / ResourceManager / SecondaryNameNode / JobHistoryServer；<code>-cat</code> 输出 <code>hello hadoop cluster</code>；WordCount 结果；fsck 显示副本数 3；最后依次输出三个主机名（SSH 免密成功）。三节点完整进程应为：hadoop1 = NameNode + SecondaryNameNode + ResourceManager + JobHistoryServer；hadoop2/3 = DataNode + NodeManager。</div></div>
+      <div class="row"><span class="lbl">卡住了</span><div class="content"><code>jps</code> 缺进程？先确认你已 <code>sudo -i</code> 切到 root（普通用户看不到 root 起的进程）；仍缺则在 PowerShell 执行 <code>vagrant provision</code> 重新下发配置。在 Windows 里报 <code>CommandNotFoundException</code>？说明你在宿主机敲了 <code>jps</code>，回到 PowerShell 用 <code>vagrant ssh</code> 进虚拟机再敲。</div></div>
+    </div>
+  </div>
+
+  <div class="step" data-id="s17">
+    <div class="step-head"><span class="chk"></span><span class="step-num">17</span><span class="step-title">截图，存入考核证据包</span><span class="badge manual">需你操作</span><span class="arrow">▶</span></div>
+    <div class="step-body">
+      <div class="row"><span class="lbl">目标</span><div class="content">把每一步的证据截图按考核规范存进 <code>evidence/</code> 目录，避免「孤立截图」被扣分。</div></div>
+      <div class="row"><span class="lbl">怎么做</span><div class="content">按 <code>evidence/README.md</code> 的命名规范截图存到对应目录：<code>01-env</code>（hostnamectl、hosts、java -version）、<code>02-config</code>（四个 xml）、<code>03-verify</code>（jps、HDFS 读写、WordCount、三个 UI）、<code>04-ops</code>（fsck 副本、宕机测试）。<div class="warn">截图务必包含<b>完整命令、主机名、关键回显</b>——命名带步骤号 + 节点名，画面里能看到上下文，否则考核不认。</div></div></div>
+      <div class="row"><span class="lbl">你会看到</span><div class="content">各证据目录里有带编号的截图文件，和 <code>REPORT.md</code> 报告里的引用一一对应。</div></div>
+      <div class="row"><span class="lbl">卡住了</span><div class="content">不确定哪些必截、怎么命名？打开 <code>evidence/README.md</code>，里面有逐项清单。</div></div>
+    </div>
+  </div>
+</section>
+
+<h3 class="section-title">常见问题速查表</h3>
+<table>
+  <tr><th>现象</th><th>原因</th><th>怎么处理</th></tr>
+  <tr><td>VBox 报 <code>VT-x is not available</code></td><td>BIOS 虚拟化没开</td><td>回阶段 ① 开 SVM Mode，重启</td></tr>
+  <tr><td>装 VirtualBox 报驱动错误</td><td>未允许装网络设备</td><td>重装时勾选允许驱动安装</td></tr>
+  <tr><td><code>vagrant up</code> 卡在下载 box</td><td>国外源慢</td><td>耐心等（约 600MB），或配置代理</td></tr>
+  <tr><td>UAC 后脚本没继续</td><td>安装程序要求重启</td><td>重启后重跑一键脚本</td></tr>
+  <tr><td>Windows 敲 <code>jps</code> 报 CommandNotFoundException</td><td>在宿主机敲了，jps 只能在虚拟机里跑</td><td>先 <code>vagrant ssh hadoop1</code> 进虚拟机再敲</td></tr>
+  <tr><td>进虚拟机后 <code>jps</code> 看不到进程</td><td>进程属主是 root，普通用户看不到</td><td>先 <code>sudo -i</code> 切 root 再 <code>jps</code></td></tr>
+  <tr><td>虚机能起但 <code>jps</code> 缺进程</td><td>配置未下发</td><td>PowerShell 执行 <code>vagrant provision</code></td></tr>
+  <tr><td>主机 ping 不通 192.168.56.x</td><td>防火墙 / 虚拟网卡</td><td>临时关闭 Windows 防火墙；检查 VirtualBox 虚拟网卡</td></tr>
+  <tr><td>19888 页面打不开</td><td>JobHistory 未启动</td><td><code>vagrant ssh hadoop1</code> 后执行 <code>mapred --daemon start historyserver</code></td></tr>
+  <tr><td>提示无法识别 vagrant</td><td>PATH 未刷新</td><td>重启终端或重启电脑</td></tr>
+</table>
+
+<h3 class="section-title">常用运维命令（PowerShell，项目目录下）</h3>
+<table>
+  <tr><th>命令</th><th>作用</th></tr>
+  <tr><td><code>vagrant up</code></td><td>启动三台虚拟机（已建好则直接开机）</td></tr>
+  <tr><td><code>vagrant halt</code></td><td>关机</td></tr>
+  <tr><td><code>vagrant reload</code></td><td>重启（改了 Vagrantfile 后用）</td></tr>
+  <tr><td><code>vagrant status</code></td><td>查看三台状态</td></tr>
+  <tr><td><code>vagrant ssh hadoop1</code></td><td>登录主节点</td></tr>
+  <tr><td><code>vagrant destroy</code></td><td>删除三台虚拟机（重置集群，慎用）</td></tr>
+</table>
+
+<footer>依据项目内 部署指引.md / scripts / Vagrantfile 生成 · 遇到报错把终端输出发来，我按日志帮你排查</footer>
+</div>
+
+<script>
+var KEY='hadoop_tutorial_progress_v1';
+var steps=[].slice.call(document.querySelectorAll('.step'));
+var total=steps.length;
+function save(){var o={};steps.forEach(function(s){o[s.dataset.id]=s.classList.contains('done')});localStorage.setItem(KEY,JSON.stringify(o))}
+function load(){var o={};try{o=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}steps.forEach(function(s){if(o[s.dataset.id])s.classList.add('done')});update()}
+function update(){var d=steps.filter(function(s){return s.classList.contains('done')}).length;document.getElementById('pnum').textContent=d+' / '+total;document.getElementById('bar').style.width=(d/total*100)+'%'}
+steps.forEach(function(s){
+  var head=s.querySelector('.step-head');
+  head.addEventListener('click',function(e){if(e.target.classList.contains('chk')){s.classList.toggle('done');save();update();return}s.classList.toggle('open')});
+});
+document.querySelectorAll('.cp').forEach(function(b){b.addEventListener('click',function(e){e.stopPropagation();var t=b.parentElement.querySelector('code').innerText;navigator.clipboard.writeText(t).then(function(){var old=b.textContent;b.textContent='已复制';setTimeout(function(){b.textContent=old},1500)})})});
+document.getElementById('expandAll').addEventListener('click',function(){var anyClosed=steps.some(function(s){return !s.classList.contains('open')});steps.forEach(function(s){s.classList.toggle('open',anyClosed)});this.textContent=anyClosed?'全部收起':'全部展开'});
+document.getElementById('reset').addEventListener('click',function(){steps.forEach(function(s){s.classList.remove('done')});save();update()});
+load();
+</script>
+</body>
+</html>
