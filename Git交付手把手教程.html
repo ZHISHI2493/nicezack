@@ -188,8 +188,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:36px;paddi
     <div class="step-head"><span class="chk"></span><span class="step-num">06</span><span class="step-title">运行推送命令</span><span class="badge manual">需你操作</span><span class="arrow">▶</span></div>
     <div class="step-body">
       <div class="row"><span class="lbl">目标</span><div class="content">把本地仓库关联到远程并推送上去。</div></div>
-      <div class="row"><span class="lbl">怎么做</span><div class="content"><b>①</b> 打开 PowerShell，进入项目目录：<div class="cmd"><code>cd C:\Users\c.ronaldo\WorkBuddy\2026-12-20-16-01-37\hadoop-cluster</code><button class="cp">复制</button></div><b>②</b> 绑定远程地址（把 <code>你的地址</code> 换成第 4 步复制的，注意保留引号）：<div class="cmd"><code>git remote add origin "你的地址"</code><button class="cp">复制</button></div><b>③</b> 确认分支名并推送：<div class="cmd"><code>git branch -M main
-git push -u origin main</code><button class="cp">复制</button></div><b>④</b> 弹出登录框时：用户名填 GitHub 用户名，密码粘贴第 5 步的令牌（Gitee 填账号密码）。<div class="warn">如果第 ② 步报 <code>remote origin already exists</code>，说明之前加过，改用：<code>git remote set-url origin "你的地址"</code> 再执行 ③。</div></div></div>
+      <div class="row"><span class="lbl">怎么做</span><div class="content"><div class="warn"><b>先看这里（重要）：</b>这台电脑的 Git 是内置便携版，没进 PowerShell 的 PATH。如果敲 <code>git</code> 报「无法将“git”项识别为 cmdlet」<code>(CommandNotFoundException)</code>，先执行下面这条命令把 git 临时加入当前窗口，再往下做（重开窗口需重新执行；想永久生效告诉我）：<div class="cmd"><code>$env:Path += ";C:\Users\c.ronaldo\.workbuddy\vendor\PortableGit\mingw64\bin"</code><button class="cp">复制</button></div></div><b>①</b> 打开 PowerShell，进入项目目录：<div class="cmd"><code>cd C:\Users\c.ronaldo\WorkBuddy\2026-12-20-16-01-37\hadoop-cluster</code><button class="cp">复制</button></div><b>②</b> 绑定远程地址（把 <code>你的地址</code> 换成第 4 步复制的，注意保留引号）：<div class="cmd"><code>git remote add origin "你的地址"</code><button class="cp">复制</button></div><b>③</b> 确认分支名并推送：<div class="cmd"><code>git branch -M main
+git push -u origin main</code><button class="cp">复制</button></div><b>④</b> 弹出登录框时：用户名填 GitHub 用户名，密码粘贴第 5 步的令牌（Gitee 填账号密码）。<div class="warn">第 ② 步我已帮你提前配好（origin = <code>https://github.com/ZHISHI2493/nicezack.git</code>），若报 <code>remote origin already exists</code> 属正常，直接做 ③ 即可；要换地址才用 <code>git remote set-url origin "新地址"</code>。</div></div></div>
       <div class="row"><span class="lbl">你会看到</span><div class="content">滚动一堆 <code>Writing objects...</code> 进度，最后出现 <code>main -&gt; main</code> 和 <code>done</code>，推送成功。</div></div>
       <div class="row"><span class="lbl">卡住了</span><div class="content">报 <code>Authentication failed</code> → 密码要用令牌不是账号密码；报 <code>repository not found</code> → 检查第 ② 步地址是否复制完整。把报错贴给我也行。</div></div>
     </div>
@@ -229,7 +229,8 @@ git push -u origin main</code><button class="cp">复制</button></div><b>④</b>
 <h3 class="section-title">常见问题速查表</h3>
 <table>
   <tr><th>现象</th><th>原因</th><th>怎么处理</th></tr>
-  <tr><td><code>remote origin already exists</code></td><td>之前已绑定过远程</td><td><code>git remote set-url origin "新地址"</code></td></tr>
+  <tr><td>无法将“git”项识别为 cmdlet（<code>CommandNotFoundException</code>）</td><td>PowerShell 找不到内置便携版 git</td><td>先执行第 6 步开头的 <code>$env:Path += "...PortableGit\mingw64\bin"</code></td></tr>
+  <tr><td><code>remote origin already exists</code></td><td>之前已绑定过远程</td><td>已配好可直接忽略；换地址用 <code>git remote set-url origin "新地址"</code></td></tr>
   <tr><td><code>Authentication failed</code></td><td>密码填错</td><td>GitHub 密码要用 Token（第 5 步），不是账号密码</td></tr>
   <tr><td><code>repository not found</code></td><td>地址错或仓库名不符</td><td>重新复制 HTTPS 地址，确认大小写</td></tr>
   <tr><td>push 被拒（protected branch）</td><td>空仓库没建或分支不符</td><td>确认建的是空仓库；先 <code>git branch -M main</code></td></tr>
