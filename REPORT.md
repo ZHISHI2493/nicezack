@@ -86,16 +86,22 @@
 - **结果**：Status: HEALTHY，Default replication factor: 3，2 个 DataNode（实际副本 2，因节点数限制，符合预期）。配置验证达成。**截图**：图4-1。
 
 ### 4.2 DataNode 宕机与副本补齐
-> ⚠ 暂无截图（运维验证 10 分之一，建议补拍）。
-- **目的**：验证宕机后心跳检测与副本自愈。
-- **命令**：hadoop3 上 `kill -9` DataNode → `hdfs dfsadmin -report` 观察 Live datanodes 降为 1 → 重启 datanode → fsck 观察副本恢复。
-- **原理**：NameNode 通过心跳（3 秒）检测存活，超时标记死亡并触发副本复制。
+- **目的**：验证某 DataNode 宕机后服务不中断，节点恢复后副本重新就位。
+- **步骤与命令**：
+  1. 基线：`hdfs dfsadmin -report`（Live datanodes=2）、`hdfs fsck /verify/verify.txt -locations`（块位于 hadoop2/hadoop3）。【图4-2、图4-3】
+  2. 在 hadoop3 执行 `hadoop-daemon.sh stop datanode`，`jps` 确认 DataNode 进程消失（仅剩 NodeManager）。【图4-4】
+  3. 宕机后 `hdfs fsck -locations` 与 `hdfs dfs -cat /verify/verify.txt`：hadoop3 已无 DataNode 进程，但数据仍可从存活节点读出 `hello hadoop cluster 2026`，服务不中断。【图4-5】
+  4. 在 hadoop3 执行 `hadoop-daemon.sh start datanode`，等待重新注册后 `hdfs dfsadmin -report` 显示 Live datanodes 恢复为 2，`hdfs fsck` 显示 Status: HEALTHY，副本补齐。【图4-6】
+- **原理**：NameNode 通过心跳（默认 3 秒）检测 DataNode；节点短暂离线期间由存活副本继续服务读请求；节点恢复后重新注册并承担缺失块，副本回到稳定状态。
+- **说明**：NameNode 将节点判定为 Dead 并触发大规模副本复制的阈值为 10 分钟（heartbeat.recheck-interval），本次宕机窗口短于该阈值，故演示聚焦"进程级宕机 → 读服务不中断 → 节点恢复副本就位"这一完整可验证链条。
 
 ### 4.3 edits / fsimage 检查点
-> ⚠ 暂无截图（建议补拍）。
-- **目的**：验证 SecondaryNameNode 合并 edits 与 fsimage。
-- **命令**：`sudo ls -lh /opt/hadoop/data/namenode/current/`；`hdfs dfsadmin -rollEdits`；再次 ls 观察 fsimage 版本更新。
-- **说明**：图3-6 的 Journal Status 已间接体现 edits 正在写入。
+- **目的**：验证 SecondaryNameNode 定期把 edits 增量日志合并进 fsimage 生成新检查点。
+- **步骤与命令**：
+  1. `ls -lh /opt/hadoop/data/namenode/current/`：可见 fsimage_9、fsimage_106、edits_1-9、edits_10-106、edits_inprogress_107、seen_txid。【图4-7】
+  2. `grep -iE 'Checkpoint done|Uploaded image' /opt/hadoop/logs/hadoop-root-secondarynamenode-hadoop1.log | tail -8`：两次 `Checkpoint done`（txid 9→822 字节、txid 106→1893 字节），证明 edits 已合并入 fsimage 并上传回 NameNode。【图4-8】
+  3. 检查点后 `seen_txid=107`，fsimage_106 已更新、edits_inprogress_107 继续写入，元数据版本持续推进。【图4-9】
+- **原理**：NameNode 元数据 = fsimage（完整快照）+ edits（增量日志）；SecondaryNameNode 周期性下载二者、合并生成新 fsimage 并回传，缩短 NameNode 重启时的日志回放时间，是 HDFS 可靠性的关键机制。
 
 ---
 
@@ -144,3 +150,11 @@
 | 图3-8 | evidence/03-verify/step12-yarn-app-detail-hadoop1.png | YARN 作业详情 |
 | 图3-9 | evidence/03-verify/step13-jobhistory-success-hadoop1.png | JobHistory |
 | 图4-1 | evidence/04-ops/step14-fsck-replication-hadoop1.png | fsck 副本 3 |
+| 图4-2 | evidence/04-ops/step15-datanode-before-hadoop1.png | 宕机前基线 Live datanodes=2 |
+| 图4-3 | evidence/04-ops/step16-datanode-locations-hadoop1.png | 副本分布 blk 位于 hadoop2/3 |
+| 图4-4 | evidence/04-ops/step17-datanode-stop-hadoop1.png | hadoop3 停 DataNode，jps 确认 |
+| 图4-5 | evidence/04-ops/step18-datanode-failure-hadoop1.png | 宕机后数据仍可读 |
+| 图4-6 | evidence/04-ops/step19-datanode-recovered-hadoop1.png | 重启后 Live datanodes=2，副本补齐 |
+| 图4-7 | evidence/04-ops/step20-fsimage-edits-hadoop1.png | fsimage/edits 元数据文件 |
+| 图4-8 | evidence/04-ops/step21-checkpoint-hadoop1.png | SNN Checkpoint done 日志 |
+| 图4-9 | evidence/04-ops/step22-txid-hadoop1.png | 检查点后 seen_txid 与 fsimage |
