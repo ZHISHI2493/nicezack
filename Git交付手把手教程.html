@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Git 仓库交付 · 手把手教程</title>
+<style>
+:root{
+  --bg:#f6f8fa; --card:#ffffff; --ink:#1f2733; --muted:#5b6675; --line:#e3e8ef;
+  --teal:#0f6e56; --teal-l:#e1f5ee; --amber:#854f0b; --amber-l:#faeeda;
+  --blue:#185fa5; --blue-l:#e6f1fb; --red:#a32d2d; --red-l:#fcebeb;
+  --mono:Consolas,"Courier New",monospace; --sans:"Segoe UI","Microsoft YaHei",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.7;padding:0 0 60px}
+.wrap{max-width:920px;margin:0 auto;padding:0 20px}
+header{background:linear-gradient(135deg,#0f6e56,#185fa5);color:#fff;padding:34px 28px 30px;border-radius:0 0 20px 20px;margin-bottom:20px}
+header h1{font-size:26px;font-weight:600;margin-bottom:8px}
+header p{font-size:14px;opacity:.92;max-width:680px}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.tag{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);padding:4px 11px;border-radius:20px;font-size:12px}
+.progress{position:sticky;top:0;z-index:20;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin-bottom:18px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+.progress-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px;font-size:13px}
+.progress-top b{color:var(--teal);font-size:15px}
+.bar-bg{height:8px;background:var(--line);border-radius:6px;overflow:hidden}
+.bar-fill{height:100%;background:linear-gradient(90deg,#0f6e56,#1d9e75);width:0%;border-radius:6px;transition:width .3s}
+.mini-btn{background:none;border:1px solid var(--line);border-radius:6px;padding:3px 10px;font-size:12px;color:var(--muted);cursor:pointer}
+.mini-btn:hover{border-color:var(--teal);color:var(--teal)}
+.phase{margin-bottom:26px}
+.phase-head{display:flex;align-items:center;gap:12px;margin:0 0 12px}
+.phase-num{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:600;color:#fff;flex:none}
+.p1 .phase-num{background:var(--amber)} .p2 .phase-num{background:var(--teal)} .p3 .phase-num{background:var(--blue)}
+.phase-head h2{font-size:18px;font-weight:600}
+.phase-head .meta{font-size:12px;color:var(--muted);margin-left:auto}
+.step{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden}
+.step.done{border-color:#a9d9c4;background:#fbfefd}
+.step-head{display:flex;align-items:center;gap:11px;padding:13px 16px;cursor:pointer;user-select:none}
+.step-head:hover{background:#fafbfc}
+.chk{width:20px;height:20px;border:2px solid #c3ccd8;border-radius:6px;flex:none;display:flex;align-items:center;justify-content:center;transition:.15s;cursor:pointer}
+.step.done .chk{background:var(--teal);border-color:var(--teal)}
+.step.done .chk::after{content:"";width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-1px)}
+.step-num{color:var(--muted);font-weight:600;font-size:13px;min-width:20px}
+.step-title{font-weight:600;font-size:14px}
+.step.done .step-title{text-decoration:line-through;color:var(--muted)}
+.badge{font-size:11px;padding:2px 9px;border-radius:20px;margin-left:auto;flex:none}
+.badge.manual{background:var(--amber-l);color:var(--amber)}
+.badge.auto{background:var(--teal-l);color:var(--teal)}
+.arrow{color:var(--muted);font-size:11px;transition:transform .2s}
+.step.open .arrow{transform:rotate(90deg)}
+.step-body{display:none;padding:0 16px 16px 47px;border-top:1px solid var(--line)}
+.step.open .step-body{display:block}
+.row{display:flex;gap:12px;padding:11px 0;border-bottom:1px dashed var(--line)}
+.row:last-child{border-bottom:none}
+.lbl{flex:none;width:62px;font-size:12px;font-weight:600;color:var(--muted);padding-top:2px}
+.row .content{flex:1;min-width:0}
+.row ol,.row ul{margin:0;padding-left:18px}
+.row li{margin-bottom:5px}
+.cmd{background:#1e2733;color:#e6edf3;border-radius:8px;padding:10px 12px;margin:6px 0;font-family:var(--mono);font-size:12.5px;display:flex;align-items:center;gap:10px;position:relative;word-break:break-all}
+.cmd code{flex:1;white-space:pre-wrap}
+.cp{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:5px;padding:3px 9px;font-size:11px;cursor:pointer;flex:none;font-family:var(--sans)}
+.cp:hover{background:rgba(255,255,255,.2)}
+.note{background:var(--blue-l);border-left:3px solid var(--blue);padding:8px 12px;border-radius:0 6px 6px 0;font-size:12.5px;color:#0c447c;margin:6px 0}
+.warn{background:var(--amber-l);border-left:3px solid var(--amber);padding:8px 12px;border-radius:0 6px 6px 0;font-size:12.5px;color:#633806;margin:6px 0}
+.err{background:var(--red-l);border-left:3px solid var(--red);padding:8px 12px;border-radius:0 6px 6px 0;font-size:12.5px;color:#791f1f;margin:6px 0}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:10px;overflow:hidden;font-size:12.5px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line)}
+th{background:#f0f3f7;font-weight:600;color:var(--muted)}
+tr:last-child td{border-bottom:none}
+.section-title{font-size:17px;font-weight:600;margin:28px 0 12px;display:flex;align-items:center;gap:8px}
+.section-title::before{content:"";width:4px;height:18px;background:var(--teal);border-radius:2px}
+footer{text-align:center;color:var(--muted);font-size:12px;margin-top:36px;padding-top:20px;border-top:1px solid var(--line)}
+@media(max-width:600px){.step-body{padding-left:16px}.phase-head .meta{display:none}.lbl{width:52px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Git 仓库交付 · 手把手教程</h1>
+  <p>完成考核最后一项：建远程仓库 → 加老师账号 <b>nicezack</b> 为只读观察者 → 推送代码。本地仓库和首次提交我已经帮你做好了，你只需照着做远程这几步。做完一步勾选，进度自动保存。</p>
+  <div class="tags">
+    <span class="tag">共 8 步 · 3 个阶段</span>
+    <span class="tag">约 15 分钟</span>
+    <span class="tag">以 GitHub 为主 · 附 Gitee</span>
+    <span class="tag">命令可一键复制</span>
+  </div>
+</header>
+
+<div class="progress">
+  <div class="progress-top">
+    <span>完成进度 <b id="pnum">0 / 8</b></span>
+    <span><button class="mini-btn" id="expandAll">全部展开</button> <button class="mini-btn" id="reset">重置进度</button></span>
+  </div>
+  <div class="bar-bg"><div class="bar-fill" id="bar"></div></div>
+</div>
+
+<div class="note">本地已经完成：<code>git init</code> + 两次提交（<code>a26fa6a</code>、<code>89b401c</code>），README 四项内容达标，密钥/私钥/安装包已全部排除。你从下面第 1 步开始即可。</div>
+
+<!-- 阶段 1 -->
+<section class="phase p1">
+  <div class="phase-head"><div class="phase-num">1</div><h2>创建远程仓库</h2><span class="meta">约 5 分钟 · 需你本人登录</span></div>
+
+  <div class="step open" data-id="g1">
+    <div class="step-head"><span class="chk"></span><span class="step-num">01</span><span class="step-title">登录 GitHub（或注册账号）</span><span class="badge manual">需你操作</span><span class="arrow">▶</span></div>
+    <div class="step-body">
+      <div class="row"><span class="lbl">目标</span><div class="content">有一个可创建仓库的 Git 账号。老师给的账号 <code>nicezack</code> 多半是 GitHub 账号，优先用 GitHub。</div></div>
+      <div class="row"><span class="lbl">怎么做</span><div class="content"><ol>
+        <li>浏览器打开 <b>github.com</b></li>
+        <li>右上角点 <b>Sign in</b> 登录；没有账号就点 <b>Sign up</b> 注册（用邮箱，验证一下即可）</li>
+        <li>登录后保持页面打开</li>
+      </ol><div class="note">想用 Gitee（码云）也可以：打开 <b>gitee.com</b> 登录，后面步骤我都在备注里标了 Gitee 对应位置。流程完全一样。</div></div></div>
+      <div class="row"><span class="lbl">你会看到</span><div class="content">右上角显示你的头像，说明登录成功。</div></div>
+    </div>
+  </div>
+
+  <div class="step" data-id="g2">
+    <div class="step-head"><span class="chk"></span><span class="step-num">02</span><span class="step-title">新建一个空仓库</span><span class="badge manual">需你操作</span><span class="arrow">▶</span></div>
+    <div class="step-body">
+      <div class="row"><span class="lbl">目标</span><div class="content">创建一个用来放代码的远程仓库。<b>务必建空仓库</b>，不要勾 README，否则和本地冲突。</div></div>
+      <div class="row"><span class="lbl">怎么做</span><div class="content"><ol>
+        <li>右上角点 <b>＋</b> → <b>New repository</b>（或访问 <code>github.com/new</code>）</li>
+        <li><b>Repository name</b> 填：<code>nicezack</code>（老师示例名，也可自定）</li>
+        <li><b>Description</b> 可填：Hadoop 三节点集群搭建与运维实践</li>
+        <li>可见性二选一：
+          <ul>
+            <li><b>Public</b>（公开）：任何人可读，<b>不用</b>加观察者，最省事</li>
+            <li><b>Private</b>（私有）：只有你邀请的人可见，<b>必须</b>做第 3 步加 nicezack</li>
+          </ul>
+        </li>
+        <li><b>不要</b>勾选 "Add a README file"、".gitignore"、"license" —— 保持空仓库</li>
+        <li>点绿色按钮 <b>Create repository</b></li>
+      </ol><div class="warn">如果忘了取消 README 勾选也没关系，后面 push 时如果报冲突，告诉我，我给你一条强制合并命令。</div></div></div>
+      <div class="row"><span class="lbl">你会看到</span><div class="content">进入新仓库页面，显示 "Quick setup" 和一串仓库地址。<div class="note">Gitee 对应：右上角 <b>＋</b> → 新建仓库，填名称、选公开/私有，<b>不要</b>勾选"使用 Readme 文件初始化"，点创建。</div></div></div>
+    </div>
+  </div>
+
+  <div class="step" data-id="g3">
+    <div class="step-head"><span class="chk"></span><span class="step-num">03</span><span class="step-title">加 nicezack 为只读观察者（仅私有库）</span><span class="badge manual">私有库必做</span><span class="arrow">▶</span></div>
+    <div class="step-body">
+      <div class="row"><span class="lbl">目标</span><div class="content">让老师账号 <code>nicezack</code> 能以<b>只读</b>方式看到你的私有仓库。<b>公开库跳过这步</b>。</div></div>
+      <div class="row"><span class="lbl">怎么做</span><div class="content"><b>GitHub（Private 库）：</b><ol>
+        <li>仓库页面点 <b>Settings</b>（设置）标签</li>
+        <li>左侧栏点 <b>Collaborators</b>（协作者）</li>
+        <li>点 <b>Add people</b></li>
+        <li>输入框填 <code>nicezack</code>，搜索结果里选中它</li>
+        <li>权限下拉选 <b>Read</b>（只读，即观察者）→ 点 <b>Add to repository</b></li>
+      </ol><div class="note"><b>Gitee（私有库）：</b>仓库 → 管理 → 仓库成员管理 → 添加成员 → 输入 <code>nicezack</code> → 角色选 <b>观察者</b> → 确定。</div><div class="err">权限千万别给 Write/Admin，考核要求"只读观察者"。给 Read / 观察者即可。</div></div></div>
+      <div class="row"><span class="lbl">你会看到</span><div class="content"><code>nicezack</code> 出现在成员列表，权限标记 Read/观察者，状态可能是"待接受邀请"——老师接受后即可查看。</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 阶段 2 -->
+<section class="phase p2">
+  <div class="phase-head"><div class="phase-num">2</div><h2>推送本地代码</h2><span class="meta">约 8 分钟 · 复制 + 运行命令</span></div>
+
+  <div class="step" data-id="g4">
+    <div class="step-head"><span class="chk"></span><span class="step-num">04</span><span class="step-title">复制仓库地址</span><span class="badge manual">需你操作</span><span class="arrow">▶</span></div>
+    <div class="step-body">
+      <div class="row"><span class="lbl">目标</span><div class="content">拿到远程仓库的 URL，后面 push 要用。</div></div>
+      <div class="row"><span class="lbl">怎么做</span><div class="content"><ol>
+        <li>在新建的仓库页面，点绿色 <b>Code</b> 按钮</li>
+        <li>确认选中的是 <b>HTTPS</b>（不是 SSH）</li>
+        <li>点地址右边的复制图标</li>
+        <li>地址形如 <code>https://github.com/你的用户名/nicezack.git</code></li>
+      </ol><div class="warn">先把这个地址粘贴到记事本暂存，下一步要用。别选 SSH——你本地没配 SSH key，HTTPS 最简单。</div></div></div>
+      <div class="row"><span class="lbl">你会看到</span><div class="content">剪贴板里是一段以 <code>https://</code> 开头、以 <code>.git</code> 结尾的地址。</div></div>
+    </div>
+  </div>
+
+  <div class="step" data-id="g5">
+    <div class="step-head"><span class="chk"></span><span class="step-num">05</span><span class="step-title">生成访问令牌（当密码用）</span><span class="badge manual">GitHub 必做</span><span class="arrow">▶</span></div>
+    <div class="step-body">
+      <div class="row"><span class="lbl">目标</span><div class="content">GitHub 已不允许用账号密码推送，要用一个"令牌"代替密码。Gitee 可跳过，直接用账号密码。</div></div>
+      <div class="row"><span class="lbl">怎么做</span><div class="content"><b>GitHub 生成 Token：</b><ol>
+        <li>右上角头像 → <b>Settings</b></li>
+        <li>拉到最底部左侧 → <b>Developer settings</b></li>
+        <li><b>Personal access tokens</b> → <b>Tokens (classic)</b></li>
+        <li><b>Generate new token</b> → <b>Generate new token (classic)</b></li>
+        <li>Note 填 <code>hadoop-lab</code>；Expiration 选 90 days</li>
+        <li>勾选 <b>repo</b>（完整仓库权限）这一项即可</li>
+        <li>拉到底点 <b>Generate token</b>，复制那串 <code>ghp_</code> 开头的令牌</li>
+      </ol><div class="err">令牌只显示这一次！粘贴到记事本存好。推送时用户名填你的 GitHub 用户名，密码<b>粘贴这个令牌</b>（不是账号密码）。<br>注意：这个令牌属于"真实凭据"，<b>绝对不能</b>写进项目任何文件——只在 push 时输入，用完即可。</div><div class="note">Gitee 用户：跳过本步，push 时直接输 Gitee 账号密码。</div></div></div>
+      <div class="row"><span class="lbl">你会看到</span><div class="content">一串 <code>ghp_</code> 开头的长字符串，已复制到剪贴板。</div></div>
+    </div>
+  </div>
+
+  <div class="step" data-id="g6">
+    <div class="step-head"><span class="chk"></span><span class="step-num">06</span><span class="step-title">运行推送命令</span><span class="badge manual">需你操作</span><span class="arrow">▶</span></div>
+    <div class="step-body">
+      <div class="row"><span class="lbl">目标</span><div class="content">把本地仓库关联到远程并推送上去。</div></div>
+      <div class="row"><span class="lbl">怎么做</span><div class="content"><b>①</b> 打开 PowerShell，进入项目目录：<div class="cmd"><code>cd C:\Users\c.ronaldo\WorkBuddy\2026-12-20-16-01-37\hadoop-cluster</code><button class="cp">复制</button></div><b>②</b> 绑定远程地址（把 <code>你的地址</code> 换成第 4 步复制的，注意保留引号）：<div class="cmd"><code>git remote add origin "你的地址"</code><button class="cp">复制</button></div><b>③</b> 确认分支名并推送：<div class="cmd"><code>git branch -M main
+git push -u origin main</code><button class="cp">复制</button></div><b>④</b> 弹出登录框时：用户名填 GitHub 用户名，密码粘贴第 5 步的令牌（Gitee 填账号密码）。<div class="warn">如果第 ② 步报 <code>remote origin already exists</code>，说明之前加过，改用：<code>git remote set-url origin "你的地址"</code> 再执行 ③。</div></div></div>
+      <div class="row"><span class="lbl">你会看到</span><div class="content">滚动一堆 <code>Writing objects...</code> 进度，最后出现 <code>main -&gt; main</code> 和 <code>done</code>，推送成功。</div></div>
+      <div class="row"><span class="lbl">卡住了</span><div class="content">报 <code>Authentication failed</code> → 密码要用令牌不是账号密码；报 <code>repository not found</code> → 检查第 ② 步地址是否复制完整。把报错贴给我也行。</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 阶段 3 -->
+<section class="phase p3">
+  <div class="phase-head"><div class="phase-num">3</div><h2>验收与报告</h2><span class="meta">约 3 分钟 · 网页核对</span></div>
+
+  <div class="step" data-id="g7">
+    <div class="step-head"><span class="chk"></span><span class="step-num">07</span><span class="step-title">网页核对三件事</span><span class="badge manual">需你操作</span><span class="arrow">▶</span></div>
+    <div class="step-body">
+      <div class="row"><span class="lbl">目标</span><div class="content">刷新仓库网页，确认交付完全符合考核要求。</div></div>
+      <div class="row"><span class="lbl">怎么做</span><div class="content"><ul>
+        <li>① 能看到 <code>README.md</code>，点开含技术栈、环境、部署命令、验证清单（§1 / §4-5 / §6）</li>
+        <li>② 文件列表里<b>没有</b> <code>id_rsa</code>、<code>private_key</code>、<code>.tar.gz</code>、<code>.msi</code>、<code>.exe</code></li>
+        <li>③ 私有库：Settings → Collaborators 里 <code>nicezack</code> 权限是 Read/观察者</li>
+      </ul><div class="note">看到 <code>conf/</code>、<code>scripts/</code>、<code>docs/</code>、<code>vagrant/</code> 这些目录都在，说明推送完整。</div></div></div>
+      <div class="row"><span class="lbl">你会看到</span><div class="content">仓库文件列表和本地一致，README 正常渲染，没有敏感文件。</div></div>
+    </div>
+  </div>
+
+  <div class="step" data-id="g8">
+    <div class="step-head"><span class="chk"></span><span class="step-num">08</span><span class="step-title">把仓库写进技术报告</span><span class="badge manual">需你操作</span><span class="arrow">▶</span></div>
+    <div class="step-body">
+      <div class="row"><span class="lbl">目标</span><div class="content">在 <code>REPORT.md</code> 的"报告与工程化"部分引用仓库地址和提交记录，作为该项证据。</div></div>
+      <div class="row"><span class="lbl">怎么做</span><div class="content">在报告里补上：仓库地址、可见性（公开/私有）、观察者账号、提交哈希 <code>89b401c</code>。<div class="cmd"><code>仓库地址：https://github.com/你的用户名/nicezack
+可见性：Private（已添加 nicezack 为只读观察者）
+提交记录：a26fa6a（主体）、89b401c（Git 交付指引）
+本地已执行 git init + 2 次提交，.gitignore 排除密钥/私钥/安装包</code><button class="cp">复制</button></div>截图存到 <code>evidence/</code>（仓库页面 + 成员列表），命名为 <code>05-git-仓库首页.png</code>、<code>05-git-观察者.png</code>。</div></div>
+      <div class="row"><span class="lbl">你会看到</span><div class="content">报告里有可点击的仓库链接和提交哈希，证据包里有对应截图。</div></div>
+    </div>
+  </div>
+</section>
+
+<h3 class="section-title">常见问题速查表</h3>
+<table>
+  <tr><th>现象</th><th>原因</th><th>怎么处理</th></tr>
+  <tr><td><code>remote origin already exists</code></td><td>之前已绑定过远程</td><td><code>git remote set-url origin "新地址"</code></td></tr>
+  <tr><td><code>Authentication failed</code></td><td>密码填错</td><td>GitHub 密码要用 Token（第 5 步），不是账号密码</td></tr>
+  <tr><td><code>repository not found</code></td><td>地址错或仓库名不符</td><td>重新复制 HTTPS 地址，确认大小写</td></tr>
+  <tr><td>push 被拒（protected branch）</td><td>空仓库没建或分支不符</td><td>确认建的是空仓库；先 <code>git branch -M main</code></td></tr>
+  <tr><td>老师看不到私有库</td><td>邀请未接受</td><td>让 nicezack 查收邀请邮件/站内信并接受</td></tr>
+  <tr><td>网页上有 README 冲突</td><td>建库时勾了初始化</td><td>把报错发我，给强制合并命令</td></tr>
+</table>
+
+<footer>依据 hadoop-cluster/Git仓库交付指引.md 生成 · 遇到报错把终端输出发来，我按日志帮你排查</footer>
+</div>
+
+<script>
+var KEY='git_delivery_tutorial_progress_v1';
+var steps=[].slice.call(document.querySelectorAll('.step'));
+var total=steps.length;
+function save(){var o={};steps.forEach(function(s){o[s.dataset.id]=s.classList.contains('done')});localStorage.setItem(KEY,JSON.stringify(o))}
+function load(){var o={};try{o=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}steps.forEach(function(s){if(o[s.dataset.id])s.classList.add('done')});update()}
+function update(){var d=steps.filter(function(s){return s.classList.contains('done')}).length;document.getElementById('pnum').textContent=d+' / '+total;document.getElementById('bar').style.width=(d/total*100)+'%'}
+steps.forEach(function(s){
+  var head=s.querySelector('.step-head');
+  head.addEventListener('click',function(e){if(e.target.classList.contains('chk')){s.classList.toggle('done');save();update();return}s.classList.toggle('open')});
+});
+document.querySelectorAll('.cp').forEach(function(b){b.addEventListener('click',function(e){e.stopPropagation();var t=b.parentElement.querySelector('code').innerText;navigator.clipboard.writeText(t).then(function(){var old=b.textContent;b.textContent='已复制';setTimeout(function(){b.textContent=old},1500)})})});
+document.getElementById('expandAll').addEventListener('click',function(){var anyClosed=steps.some(function(s){return !s.classList.contains('open')});steps.forEach(function(s){s.classList.toggle('open',anyClosed)});this.textContent=anyClosed?'全部收起':'全部展开'});
+document.getElementById('reset').addEventListener('click',function(){steps.forEach(function(s){s.classList.remove('done')});save();update()});
+load();
+</script>
+</body>
+</html>
